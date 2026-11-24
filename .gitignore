@@ -33,3 +33,6 @@ _autosave-*
 # Autorouter logs (Freerouting)
 kicad/logs/
 freerouting.log
+
+# Personal scratch scripts, not part of the project
+firmware/src/footswitch.py

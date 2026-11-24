@@ -1,7 +1,7 @@
 /*
  * File        : midi.c
  * Author      : Travis Nagle (drafted with AI assistance, Anthropic Claude)
- * Revision    : 1, 2026-11-02
+ * Revision    : 2, 2026-11-23: midi_send_raw(). 1, 2026-11-02
  * Project     : ECEN 5613 final project, 8051 firmware (MVP)
  * Description : Builds channel messages and queues them on the UART. Every
  *               message carries its status byte (no running status) until
@@ -33,4 +33,11 @@ void midi_pitch_bend(uint8_t ch, uint16_t value14)
 {
     /* LSB first: E0 ll mm */
     send3(MIDI_PITCH_BEND | (ch & 0x0F), value14 & 0x7F, (value14 >> 7) & 0x7F);
+}
+
+void midi_send_raw(__code const uint8_t *bytes, uint8_t len)
+{
+    while (len--) {
+        uart_putc(*bytes++);
+    }
 }

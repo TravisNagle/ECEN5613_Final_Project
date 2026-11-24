@@ -12,6 +12,8 @@
 
 The MVP is send-only: SW4 on the class board alternates Reaper's Play and Stop, and fader 1 sets track 1's volume, both as Mackie Control (MCU) messages over the KB2040. It needs no SPLD, LCD, button buffer or motor. These tests take the board from powered-off checks to a 30-minute run with Reaper.
 
+> **Firmware revisions 2 and 3 (2026-11-23) changed the controls.** SW4 is no longer used (it shares P3.2 with the button board's `/INT`). The footswitch board's SW1-SW4 send arm/Record/Play-Pause/Stop and its LEDs show Reaper's state; the D-pad and F1/F2 also send transport and arm; both faders send volume; touch comes from the knob sensors; and the board sends an MCU hello at start-up. Stages A-C and E still apply. For the Reaper tests, use [LoopMIDI_Tests.md](LoopMIDI_Tests.md) instead of D3-D4, F3 and H2-H5, which describe revision 1.
+
 ## How to use this file
 
 - Run the stages **in order** and stop at the first failure. Each stage relies on the ones before it.

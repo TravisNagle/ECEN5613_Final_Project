@@ -1,7 +1,7 @@
 /*
  * File        : midi.h
  * Author      : Travis Nagle (drafted with AI assistance, Anthropic Claude)
- * Revision    : 1, 2026-11-02
+ * Revision    : 2, 2026-11-23: MIDI_NOTE_OFF, midi_send_raw(). 1, 2026-11-02
  * Project     : ECEN 5613 final project, 8051 firmware (MVP)
  * Description : MIDI message senders and the Mackie Control (MCU) note
  *               numbers Reaper uses (README "Mackie Control Messages Used",
@@ -14,6 +14,7 @@
 
 #include "board.h"
 
+#define MIDI_NOTE_OFF       0x80
 #define MIDI_NOTE_ON        0x90
 #define MIDI_CC             0xB0
 #define MIDI_PITCH_BEND     0xE0
@@ -37,5 +38,8 @@
 void midi_note_on(uint8_t ch, uint8_t note, uint8_t velocity);
 void midi_cc(uint8_t ch, uint8_t controller, uint8_t value);
 void midi_pitch_bend(uint8_t ch, uint16_t value14);
+
+/* Send bytes as they are */
+void midi_send_raw(__code const uint8_t *bytes, uint8_t len);
 
 #endif /* MIDI_H */

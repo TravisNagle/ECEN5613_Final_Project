@@ -1,11 +1,17 @@
 /*
  * File        : uart.c
  * Author      : Travis Nagle (drafted with AI assistance, Anthropic Claude)
- * Revision    : 1, 2026-11-02
+ * Revision    : 2, 2026-11-23: 256-byte receive buffer; lost bytes are marked
+ *               with UART_RX_GAP and remembered for uart_rx_lost().
+ *               1, 2026-11-02
  * Project     : ECEN 5613 final project, 8051 firmware (MVP)
  * Description : UART mode 1 (8-N-1) clocked by Timer 2 as the baud
  *               generator. The ISR moves bytes between SBUF and two ring
  *               buffers; the main loop does all parsing.
+ *               Receive sizing: Reaper answers a rec-arm press with about
+ *               450 bytes and the MCU hello with about 800, which arrive
+ *               back to back at 3,125 bytes/s (2026-11-23 capture). The
+ *               buffer has to hold what the main loop has not parsed yet.
  * Status      : DRAFTED, not yet run on hardware
  * Leveraged   : Timer 2 baud formula and reload 0xFFF5 from the PDR design
  *               doc (docs/MIDI-Controller.pdf, M1); TH2/TL2 preload from the
@@ -21,8 +27,8 @@
  */
 #define UART_RELOAD (65536u - 11u)      /* 0xFFF5 */
 
-#define TX_SIZE     64                  /* powers of two: the indexes wrap with a mask */
-#define RX_SIZE     64
+#define TX_SIZE     64                  /* powers of two up to 256: the one-byte */
+#define RX_SIZE     256                 /* indexes wrap with a mask */
 #define TX_MASK     (TX_SIZE - 1)
 #define RX_MASK     (RX_SIZE - 1)
 
@@ -33,12 +39,14 @@ static __xdata uint8_t rx_buf[RX_SIZE];
 static volatile __data uint8_t tx_head, tx_tail;
 static volatile __data uint8_t rx_head, rx_tail;
 static volatile __data uint8_t tx_busy;     /* 1 while the ISR is draining tx_buf */
+static volatile __data uint8_t rx_lost;     /* 1 once a received byte was dropped */
 
 void uart_init(void)
 {
     tx_head = tx_tail = 0;
     rx_head = rx_tail = 0;
     tx_busy = 0;
+    rx_lost = 0;
 
     SCON = 0x50;                        /* mode 1, REN = 1 */
     T2CON = 0x30;                       /* RCLK = TCLK = 1; EXEN2 = 0 (P1.1 stays the LED); TR2 = 0 */
@@ -80,6 +88,11 @@ int16_t uart_getc(void)
     return c;
 }
 
+uint8_t uart_rx_lost(void)
+{
+    return rx_lost;
+}
+
 void uart_isr(void) __interrupt(SI0_VECTOR)
 {
     uint8_t next;
@@ -87,11 +100,19 @@ void uart_isr(void) __interrupt(SI0_VECTOR)
     if (RI) {
         RI = 0;
         next = (rx_head + 1) & RX_MASK;
-        if (next != rx_tail) {
-            rx_buf[rx_head] = SBUF;
+        if (next == rx_tail) {
+            rx_lost = 1;                /* full: dropped; a gap mark is already queued */
+        } else {
+            if ((uint8_t)((next + 1) & RX_MASK) == rx_tail) {
+                /* Last free slot: queue the gap mark instead of this byte, so the
+                   parser resynchronises at the next status byte after the gap. */
+                rx_buf[rx_head] = UART_RX_GAP;
+                rx_lost = 1;
+            } else {
+                rx_buf[rx_head] = SBUF;
+            }
             rx_head = next;
         }
-        /* else: buffer full, the byte is dropped */
     }
     if (TI) {
         TI = 0;
