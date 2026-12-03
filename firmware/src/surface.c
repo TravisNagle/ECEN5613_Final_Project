@@ -35,6 +35,9 @@
 #include "buttons.h"
 #include "footswitch.h"
 #include "surface.h"
+#include "motor_test.h"
+#include "fader.h"
+#include "motors.h"
 
 /*
  * What SW3 sends while Reaper is playing. 2026-11-23 capture (LoopMIDI_Tests.md
@@ -69,8 +72,9 @@ static __code const button_note_t footswitch_map[] = {
 
 #define MAP_SIZE(m)         (sizeof(m) / sizeof(m[0]))
 
-/* The message a real MCU sends when it starts (csurf_mcu.cpp line 16). Reaper
-   answers it by resetting the surface and resending all of its state (412-423). */
+/* The message a real MCU sends when it starts. Reaper
+   answers it by resetting the surface and resending all of its state. */
+   // Cite here reaper_csurff repo
 static __code const uint8_t mcu_hello[] = {
     0xF0, 0x00, 0x00, 0x66, 0x14, 0x01, 0x58, 0x59, 0x5A,
     0x57, 0x18, 0x61, 0x05, 0x57, 0x18, 0x61, 0x05, 0xF7
@@ -108,13 +112,23 @@ void surface_announce(void)
 void surface_midi_in(uint8_t status, uint8_t data1, uint8_t data2)
 {
     uint8_t on;
+    uint8_t ch;
+    uint16_t value14;
 
     if (status == MIDI_NOTE_ON) {
         on = (data2 != 0);          /* 0x7F on, 0x01 blink, 0x00 off */
     } else if (status == MIDI_NOTE_OFF) {
         on = 0;
+    }  else if ((status & 0xF0) == MIDI_PITCH_BEND) {
+        ch = status & 0x0F;
+        value14 = ((uint16_t)data2 << 7) | data1;
+
+        if (ch < FADER_COUNT && !fader_touched(ch)) {
+            (void)motors_goto(ch, fader_pb_to_adc(ch, value14));
+        }
+        return;
     } else {
-        return;                     /* fader echoes, meters, timecode: not used yet */
+        return;                     /* only here to catch Reaper sending back other status bytes outside of note on/off */
     }
     switch (data1) {
     case MCU_REC(0):
@@ -167,6 +181,9 @@ void surface_every_ms(void)
     released = footswitch_released();
     if (pressed | released) {
         send_map(footswitch_map, MAP_SIZE(footswitch_map), pressed, released);
+        /* TODO: fix this, FS_SW3 triggers PLAY (0x5E) regardless, 
+         * Reaper handles pausing if we're playing so it's pointless to have this separate
+         */
         if (pressed & FS_SW3) {
             sw3_note = playing ? PAUSE_NOTE : MCU_PLAY;
             midi_note_on(0, sw3_note, MCU_PRESS);

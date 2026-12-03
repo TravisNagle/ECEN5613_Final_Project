@@ -15,7 +15,7 @@
 static void send3(uint8_t status, uint8_t data1, uint8_t data2)
 {
     uart_putc(status);
-    uart_putc(data1 & 0x7F);
+    uart_putc(data1 & 0x7F); // & with 0x7F to ensure we fit inside MIDIs 127 data range
     uart_putc(data2 & 0x7F);
 }
 

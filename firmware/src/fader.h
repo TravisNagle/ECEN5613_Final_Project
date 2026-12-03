@@ -23,5 +23,7 @@ void faders_init(void);
 /* Reads both faders and both touch sensors, and sends any MIDI that changed.
    touch1_raw: TOUCH1_BIT from the latest read of 0xF800 (non-zero = touched). */
 void faders_task(uint8_t touch1_raw);
+uint16_t fader_pb_to_adc(uint8_t n, uint16_t value14);  /* 14-bit MCU fader value -> calibrated reading */
+uint8_t fader_touched(uint8_t n);  /* 1 = touched, 0 = not touched */   
 
 #endif /* FADER_H */

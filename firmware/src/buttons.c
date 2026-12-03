@@ -38,7 +38,7 @@ void buttons_poll(void)
     uint8_t now;
 
     raw_last = u16_port;
-    now = (uint8_t)(~raw_last) & BTN_MASK;      /* buttons read 0 when pressed */
+    now = (uint8_t)(~raw_last) & BTN_MASK;      /* buttons read 0 when pressed so we invert for ease of use */
 
     if (now != candidate) {
         candidate = now;

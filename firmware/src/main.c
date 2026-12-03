@@ -40,11 +40,10 @@
 #include "pcf8574.h"        /* its INT0 ISR prototype must be visible here */
 #include "midi_in.h"
 #include "surface.h"
+#include "motors.h"
 
 #define LED_HALF_PERIOD_MS      500     /* 1 Hz: running */
 #define LED_HALF_PERIOD_LOST_MS 100     /* 5 Hz: a byte from Reaper was lost since reset */
-
-static volatile __xdata __at(ADDR_MOTOR_LATCH) uint8_t motor_latch;
 
 static uint8_t fader_timer;
 static uint16_t led_timer;
@@ -98,6 +97,7 @@ static void every_ms(void)
     buttons_poll();
     footswitch_poll();
     surface_every_ms();
+    motors_task();
 
     if (++fader_timer >= FADER_PERIOD_MS) {
         fader_timer = 0;
@@ -115,12 +115,7 @@ void main(void)
     uint8_t ticks_done = 0;
     int16_t c;
 
-    /* Motors off (Hardware_Map 3.5 safe state). The port latches reset to 1, which
-       would hold both TB6612 PWM inputs high; U14 is cleared by RST_N at reset and
-       is written 0 here as well, which keeps STBY low. */
-    PWM0 = 0;
-    PWM1 = 0;
-    motor_latch = 0;
+    motors_init();
 
     LED_N = 1;          /* off */
     adc_init();
