@@ -20,7 +20,7 @@ LDFLAGS := -mmcs51 --model-large --code-loc 0x0000 --code-size 0x8000 \
 
 # main.c must come first: SDCC takes the program's entry module from the first object.
 SRCS    := src/main.c src/tick.c src/uart.c src/midi.c src/adc.c src/buttons.c src/fader.c \
-           src/surface.c src/midi_in.c src/footswitch.c src/i2c.c src/pcf8574.c
+           src/surface.c src/midi_in.c src/footswitch.c src/i2c.c src/pcf8574.c src/motors.c \
 OBJS    := $(patsubst src/%.c,build/%.rel,$(SRCS))
 HDRS    := $(wildcard src/*.h)
 
