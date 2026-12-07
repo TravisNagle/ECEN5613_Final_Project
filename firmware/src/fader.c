@@ -158,7 +158,8 @@ static void update_fader(uint8_t n, uint8_t sensor_level)
     touched = sensor_touched[n] || (idle_ms[n] < FADER_TOUCH_HOLD_MS);
     if (touched != touch_sent[n]) {
         touch_sent[n] = touched;
-        midi_note_on(0, MCU_FADER_TOUCH(n), touched ? MCU_PRESS : MCU_RELEASE);
+        midi_note_on(MCU_NOTE_CHANNEL, MCU_FADER_TOUCH(n),
+                     touched ? MCU_PRESS : MCU_RELEASE);
     }
 
     if (moved) {
