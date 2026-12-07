@@ -12,6 +12,12 @@
 * @cite ECEN 5613 Lab 4 spi.h (same author): spi_init(), mcp_read() and the
 * ADC_ and CS_ constant names.
 * @cite Microchip MCP3008 datasheet (DS21295, section 6): read sequence.
+* https://ww1.microchip.com/downloads/en/DeviceDoc/21295d.pdf
+* @cite Adafruit, "Raspberry Pi Analog to Digital Converters", MCP3008 page:
+* https://learn.adafruit.com/raspberry-pi-analog-to-digital-converters/mcp3008
+* @cite Atmel 8051 Microcontrollers Hardware Manual (doc4316), section 2.5: a
+* port pin used as an input needs a 1 in its latch:
+* https://ww1.microchip.com/downloads/en/DeviceDoc/doc4316.pdf
 *
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.

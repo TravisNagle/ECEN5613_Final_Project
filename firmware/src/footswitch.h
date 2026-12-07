@@ -12,6 +12,15 @@
 * @tools SDCC 4.6.0, BatchISP/FLIP.
 *
 * @cite pcf8574.c, i2c.c and config.h by Nathan Cohen (Lab 4 code).
+* @cite TI PCF8574A datasheet: address table, quasi-bidirectional I/O (inputs
+* are written 1) and /INT:
+* https://www.ti.com/lit/ds/symlink/pcf8574a.pdf
+* @cite TI PCF8574 datasheet (the 0x20 + n variant):
+* https://www.ti.com/lit/ds/symlink/pcf8574.pdf
+* @cite SparkFun, "I2C" tutorial:
+* https://learn.sparkfun.com/tutorials/i2c
+* @cite NXP UM10204, "I2C-bus specification and user manual":
+* https://www.nxp.com/docs/en/user-guide/UM10204.pdf
 *
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.

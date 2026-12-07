@@ -14,6 +14,13 @@
 * @version 4.0
 * @tools SDCC 4.6.0, BatchISP/FLIP.
 *
+* @cite Reaper csurf_mcu.cpp (reaper-sdk; main branch, line numbers may drift):
+* MCU note numbers, LED behaviour, and the fader positions Reaper sends to the
+* surface (SetSurfaceVolume, lines 1161-1183):
+* https://github.com/justinfrankel/reaper-sdk/blob/main/reaper-plugins/reaper_csurf/csurf_mcu.cpp
+* @cite "Mackie Control MIDI Map" (third-party table, used as a cross-check):
+* https://www.rncbc.org/drupal/files/Mackie%20Control%20MIDI%20Map.pdf
+*
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.
 */

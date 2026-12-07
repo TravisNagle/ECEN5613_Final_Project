@@ -25,6 +25,8 @@
 * @cite SDCC 4.6.0 manual, section 3.5.11 (__sdcc_external_startup) and
 * section 4.1.4 (MCS51/DS390 Startup Code):
 * https://sdcc.sourceforge.net/doc/sdccman.pdf
+* @cite Atmel AT89C51RB2/RC2 datasheet (doc4180), AUXR register (Table 19):
+* https://ww1.microchip.com/downloads/en/DeviceDoc/doc4180.pdf
 *
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.

@@ -13,6 +13,16 @@
 *
 * @cite ECEN 5613 Lab 4 config.h (same author): the ADC_ constant names.
 * @cite Hardware_Map section 3.5: touch debounce and power-up wait.
+* @cite Microchip AT42QT1010 datasheet (DS40001946A): OUT pin, HeartBeat pulses,
+* maximum on-time and power-up calibration:
+* https://ww1.microchip.com/downloads/en/DeviceDoc/40001946A.pdf
+* @cite Reaper csurf_mcu.cpp (reaper-sdk; main branch, line numbers may drift):
+* fader moves (OnFaderMove, lines 425-454), touch (OnTouch, 786-791;
+* GetTouchState, 1356-1384) and the 14-bit volume conversion (117-137):
+* https://github.com/justinfrankel/reaper-sdk/blob/main/reaper-plugins/reaper_csurf/csurf_mcu.cpp
+* @cite Atmel 8051 Microcontrollers Hardware Manual (doc4316), section 2.5: a
+* port pin used as an input needs a 1 in its latch:
+* https://ww1.microchip.com/downloads/en/DeviceDoc/doc4316.pdf
 *
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.

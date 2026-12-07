@@ -30,6 +30,12 @@
 *
 * @cite Reaper csurf_mcu.cpp (reaper-sdk), lines 16, 23-26, 412-423, 676-694,
 * 1309-1327: MCU note numbers and LED behaviour.
+* Also lines 609-633 (rec-arm and mute) and 1161-1183 (SetSurfaceVolume: the
+* fader positions Reaper sends to the surface). Main branch, line numbers may
+* drift:
+* https://github.com/justinfrankel/reaper-sdk/blob/main/reaper-plugins/reaper_csurf/csurf_mcu.cpp
+* @cite "Mackie Control MIDI Map" (third-party table, used as a cross-check):
+* https://www.rncbc.org/drupal/files/Mackie%20Control%20MIDI%20Map.pdf
 *
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.
@@ -77,7 +83,6 @@ static uint8_t selected_track;  /* zero-based track index */
 
 /* The message a real MCU sends when it starts. Reaper
    answers it by resetting the surface and resending all of its state. */
-   // Cite here reaper_csurff repo
 static __code const uint8_t mcu_hello[] = {
     0xF0, 0x00, 0x00, 0x66, 0x14, 0x01, 0x58, 0x59, 0x5A,
     0x57, 0x18, 0x61, 0x05, 0x57, 0x18, 0x61, 0x05, 0xF7

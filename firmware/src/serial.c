@@ -19,6 +19,15 @@
 * @cite PDR design doc (docs/MIDI-Controller.pdf, M1): Timer 2 baud formula and
 * reload 0xFFF5.
 * @cite AT89C51RB2/RC2 errata (doc4181, item 2): TH2/TL2 preload.
+* https://ww1.microchip.com/downloads/en/DeviceDoc/doc4181.pdf
+* @cite Atmel 8051 Microcontrollers Hardware Manual (doc4316): Timer 2 as a baud
+* rate generator (section 2.13.5), SCON, and the shared RI/TI interrupt vector:
+* https://ww1.microchip.com/downloads/en/DeviceDoc/doc4316.pdf
+* @cite Atmel AT89C51RB2/RC2 datasheet (doc4180): T2CON (Table 20), baud rate
+* source selection (Table 32) and SCON (Table 33):
+* https://ww1.microchip.com/downloads/en/DeviceDoc/doc4180.pdf
+* @cite SparkFun, "Serial Communication" tutorial:
+* https://learn.sparkfun.com/tutorials/serial-communication
 *
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.

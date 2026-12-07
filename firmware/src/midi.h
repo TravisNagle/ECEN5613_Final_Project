@@ -12,6 +12,17 @@
 * @tools SDCC 4.6.0, BatchISP/FLIP.
 *
 * @cite https://theproaudiofiles.com/midi-basics/
+* @cite MIDI Association, "Summary of MIDI 1.0 Messages": status bytes for Note
+* On, Control Change and Pitch Bend:
+* https://midi.org/summary-of-midi-1-0-messages
+* @cite MIDI Association, "MIDI 1.0 Detailed Specification":
+* https://midi.org/midi-1-0-detailed-specification
+* @cite Reaper csurf_mcu.cpp (reaper-sdk; main branch, line numbers may drift):
+* MCU note numbers (lines 23-26, 91, 676-694, 820-847) and the pitch bend fader
+* format (lines 18, 117-119, 430, 449):
+* https://github.com/justinfrankel/reaper-sdk/blob/main/reaper-plugins/reaper_csurf/csurf_mcu.cpp
+* @cite "Mackie Control MIDI Map" (third-party table, used as a cross-check):
+* https://www.rncbc.org/drupal/files/Mackie%20Control%20MIDI%20Map.pdf
 *
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.

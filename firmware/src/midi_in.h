@@ -11,6 +11,18 @@
 * @version 2.0
 * @tools SDCC 4.6.0, BatchISP/FLIP.
 *
+* @cite MIDI Association, "Summary of MIDI 1.0 Messages": message lengths and
+* running-status rules:
+* https://midi.org/summary-of-midi-1-0-messages
+* @cite MIDI specification pages (midi.teragonaudio.com): "Running Status" and
+* the real-time messages:
+* http://midi.teragonaudio.com/tech/midispec/run.htm
+* http://midi.teragonaudio.com/tech/midispec.htm
+* @cite Reaper csurf_mcu.cpp (reaper-sdk; main branch, line numbers may drift),
+* lines 96-106: what Reaper sends to the surface (display SysEx, meters,
+* fader positions):
+* https://github.com/justinfrankel/reaper-sdk/blob/main/reaper-plugins/reaper_csurf/csurf_mcu.cpp
+*
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.
 */

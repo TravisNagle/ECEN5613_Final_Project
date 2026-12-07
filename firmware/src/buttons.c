@@ -12,6 +12,15 @@
 * @version 2.0
 * @tools SDCC 4.6.0, BatchISP/FLIP.
 *
+* @cite Jack Ganssle, "A Guide to Debouncing", parts 1 and 2 (Internet Archive
+* copies):
+* https://web.archive.org/web/20260101050847/https://www.ganssle.com/debouncing.htm
+* https://web.archive.org/web/20251214114716/https://www.ganssle.com/debouncing-pt2.htm
+* @cite SDCC 4.6.0 manual: __xdata __at absolute addressing:
+* https://sdcc.sourceforge.net/doc/sdccman.pdf
+* @cite TI SN74HCT244 datasheet (U16, the button buffer):
+* https://www.ti.com/lit/ds/symlink/sn74hct244.pdf
+*
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.
 */

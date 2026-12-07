@@ -12,6 +12,32 @@
 * @version 1.0
 * @tools SDCC 4.6.0, BatchISP/FLIP.
 *
+* @cite Toshiba TB6612FNG datasheet: H-SW control function table (IN1, IN2, PWM,
+* STBY). Toshiba link, then the Adafruit-hosted copy:
+* https://toshiba.semicon-storage.com/info/docget.jsp?did=10660&prodName=TB6612FNG
+* https://cdn-shop.adafruit.com/datasheets/TB6612FNG_datasheet_en_20121101.pdf
+* @cite SparkFun, "TB6612FNG Hookup Guide":
+* https://learn.sparkfun.com/tutorials/tb6612fng-hookup-guide
+* @cite Adafruit, TB6612 motor driver breakout guide:
+* https://learn.adafruit.com/adafruit-tb6612-h-bridge-dc-stepper-motor-driver-breakout
+* @cite Atmel AT89C51RB2/RC2 datasheet (doc4180), PCA section: CMOD, CCON,
+* CCAPMn and 8-bit PWM with CCAPnL/CCAPnH:
+* https://ww1.microchip.com/downloads/en/DeviceDoc/doc4180.pdf
+* @cite SparkFun, "Pulse Width Modulation" tutorial:
+* https://learn.sparkfun.com/tutorials/pulse-width-modulation
+* @cite TI CD74HCT273 datasheet (U14, the write-only direction latch):
+* https://www.ti.com/lit/ds/symlink/cd74hct273.pdf
+* @cite SDCC 4.6.0 manual: __xdata __at absolute addressing:
+* https://sdcc.sourceforge.net/doc/sdccman.pdf
+* @cite Wikipedia, "H-bridge" and "Brushed DC electric motor":
+* https://en.wikipedia.org/wiki/H-bridge
+* https://en.wikipedia.org/wiki/Brushed_DC_electric_motor
+* @cite tttapa, "Motorized Faders" and "PID Tuning":
+* https://tttapa.github.io/Pages/Arduino/Control-Theory/Motor-Fader/index.html
+* https://tttapa.github.io/Pages/Arduino/Control-Theory/Motor-Fader/PID-Tuning.html
+* @cite Tim Wescott, "PID Without a PhD" (PJRC-hosted copy):
+* https://www.pjrc.com/docs/pid
+*
 * Identifier names, headers and comments formatted with AI assistance, all code
 * is written by hand.
 */

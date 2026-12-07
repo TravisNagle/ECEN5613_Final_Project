@@ -14,6 +14,11 @@
 * @cite ECEN 5613 Lab 4 clock.h and clock.c (same author): delay_ms() and the
 * CLOCK_ constant names.
 * @cite PDR design doc (docs/MIDI-Controller.pdf, M2): reload value 0xFC66.
+* @cite Atmel 8051 Microcontrollers Hardware Manual (doc4316): Timer 1 mode 1
+* (section 2.11.2), TMOD (Table 2-4) and the interrupt vector table:
+* https://ww1.microchip.com/downloads/en/DeviceDoc/doc4316.pdf
+* @cite SDCC 4.6.0 manual, section 3.8 (Interrupt Service Routines):
+* https://sdcc.sourceforge.net/doc/sdccman.pdf
 *
 * Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
 * comments formatted with AI assistance.

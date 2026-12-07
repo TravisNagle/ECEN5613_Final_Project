@@ -14,6 +14,8 @@
 *
 * @cite SDCC at89c51ed2.h: SFR and bit names (the RC2's registers are a subset
 * of the ED2's).
+* @cite SDCC 4.6.0 manual: __sfr and __sbit declarations:
+* https://sdcc.sourceforge.net/doc/sdccman.pdf
 *
 * Drafted with AI assistance (Anthropic Claude). Headers and comments formatted
 * with AI assistance.
