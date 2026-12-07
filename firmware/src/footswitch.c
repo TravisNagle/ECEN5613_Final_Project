@@ -1,29 +1,31 @@
-/*
- * File        : footswitch.c
- * Author      : Travis Nagle (drafted with AI assistance, Anthropic Claude)
- * Revision    : 1, 2026-11-23
- * Project     : ECEN 5613 final project, 8051 firmware
- * Description : Polls the footswitch board through Nathan Cohen's PCF8574
- *               driver (pcf8574.c, unchanged from his Lab 4). One I2C read
- *               every 5 ms (about 0.25 ms each); a switch pattern has to repeat
- *               on 4 reads in a row (20 ms) to count. A read that gets no ACK
- *               means the board was unplugged: the search then repeats once a
- *               second. The board's /INT (BUS_INT_N) is not needed for this;
- *               pcf_init() still enables its INT0 interrupt, which only counts.
- * Status      : DRAFTED, not yet run on hardware
- * Leveraged   : pcf8574.c, i2c.c and config.h by Nathan Cohen (Lab 4 code)
- */
+/**
+* @file footswitch.c
+* @brief This file implements the footswitch board's switches and LEDs.
+*
+* Polls the footswitch board through Nathan Cohen's PCF8574 driver (pcf8574.c,
+* unchanged from his Lab 4). One I2C read every 5 ms (about 0.25 ms each); a
+* switch pattern has to repeat on 4 reads in a row (20 ms) to count. A read
+* that gets no ACK means the board was unplugged: the search then repeats once
+* a second. The board's /INT (BUS_INT_N) is not needed for this; pcf_init()
+* still enables its INT0 interrupt, which only counts.
+*
+* @author Travis Nagle
+* @date December 7 2026
+* @version 2.0
+* @tools SDCC 4.6.0, BatchISP/FLIP.
+*
+* @cite pcf8574.c, i2c.c and config.h by Nathan Cohen (Lab 4 code).
+*
+* Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
+* comments formatted with AI assistance.
+*/
+
 #include <stdint.h>
 #include <stdbool.h>
 #include "config.h"
 #include "i2c.h"
 #include "pcf8574.h"
 #include "footswitch.h"
-
-#define READ_PERIOD_MS      5
-#define DEBOUNCE_READS      4       /* 4 x 5 ms = 20 ms */
-#define SEARCH_PERIOD_MS    1000
-#define FS_MASK             0x0FU   /* SW1-SW4 on P0-P3 */
 
 static uint8_t present;
 static uint16_t timer_ms;
@@ -32,7 +34,7 @@ static uint8_t stable_reads;
 static uint8_t state;               /* debounced pressed bits */
 static uint8_t went_down, went_up;
 static uint8_t leds_wanted;         /* bit n = LED n+1 on */
-static uint8_t leds_written;        /* what the chip has; 0xFF = unknown */
+static uint8_t leds_written;        /* what the chip has; FS_LEDS_UNKNOWN = unknown */
 
 static void board_found(void)
 {
@@ -40,7 +42,7 @@ static void board_found(void)
     candidate = 0;
     stable_reads = 0;
     state = 0;
-    leds_written = 0xFF;            /* pcf_init() set its own LED pattern: rewrite */
+    leds_written = FS_LEDS_UNKNOWN; /* pcf_init() set its own LED pattern: rewrite */
 }
 
 void footswitch_init(void)
@@ -84,10 +86,10 @@ static void read_switches(void)
         stable_reads = 1;
         return;
     }
-    if (stable_reads < DEBOUNCE_READS) {
+    if (stable_reads < FS_DEBOUNCE_READS) {
         stable_reads++;
     }
-    if (stable_reads >= DEBOUNCE_READS && candidate != state) {
+    if (stable_reads >= FS_DEBOUNCE_READS && candidate != state) {
         went_down |= candidate & (uint8_t)~state;
         went_up |= state & (uint8_t)~candidate;
         state = candidate;
@@ -99,7 +101,7 @@ void footswitch_poll(void)
     timer_ms++;
 
     if (!present) {
-        if (timer_ms >= SEARCH_PERIOD_MS) {
+        if (timer_ms >= FS_SEARCH_PERIOD_MS) {
             timer_ms = 0;
             if (pcf_init()) {
                 board_found();
@@ -107,7 +109,7 @@ void footswitch_poll(void)
         }
         return;
     }
-    if (timer_ms < READ_PERIOD_MS) {
+    if (timer_ms < FS_READ_PERIOD_MS) {
         return;
     }
     timer_ms = 0;

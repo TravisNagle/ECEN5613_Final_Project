@@ -1,19 +1,22 @@
-/*
- * File        : buttons.c
- * Author      : Travis Nagle (drafted with AI assistance, Anthropic Claude)
- * Revision    : 1, 2026-11-23
- * Project     : ECEN 5613 final project, 8051 firmware
- * Description : Reads U16 ('244) at 0xF800 once per millisecond. A read of that
- *               address pulses BTN_OE_N, and U16 drives the buttons onto
- *               AD0-AD7. The seven button bits are debounced as one byte: a new
- *               pattern has to hold for 20 consecutive reads before it counts.
- * Status      : DRAFTED, not yet run on hardware
- * Leveraged   : read-and-debounce approach of Nathan Cohen's
- *               firmware/bench_test/src/main.c (which reads the same port)
- */
-#include "buttons.h"
+/**
+* @file buttons.c
+* @brief This file implements the debounced read of the panel buttons.
+*
+* Reads U16 ('244) at 0xF800 once per millisecond. A read of that address
+* pulses BTN_OE_N, and U16 drives the buttons onto AD0-AD7. The seven button
+* bits are debounced as one byte: a new pattern has to hold for 20 consecutive
+* reads before it counts.
+*
+* @author Travis Nagle
+* @date December 7 2026
+* @version 2.0
+* @tools SDCC 4.6.0, BatchISP/FLIP.
+*
+* Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
+* comments formatted with AI assistance.
+*/
 
-#define DEBOUNCE_MS     20      /* Hardware_Map 3.7 */
+#include "buttons.h"
 
 static volatile __xdata __at(ADDR_BUTTONS) uint8_t u16_port;
 
@@ -45,7 +48,7 @@ void buttons_poll(void)
         stable_ms = 0;
         return;
     }
-    if (stable_ms < DEBOUNCE_MS) {
+    if (stable_ms < BUTTONS_DEBOUNCE_MS) {
         stable_ms++;
         return;
     }

@@ -1,31 +1,66 @@
-/*
- * File        : buttons.h
- * Author      : Travis Nagle (drafted with AI assistance, Anthropic Claude)
- * Revision    : 1, 2026-11-23
- * Project     : ECEN 5613 final project, 8051 firmware
- * Description : Panel buttons read through U16 at 0xF800: the five D-pad
- *               buttons and F1/F2, debounced 20 ms (Hardware_Map 3.7). Bit 7 of
- *               the same byte is the fader 1 touch sensor, passed on raw for
- *               fader.c to debounce.
- * Status      : DRAFTED, not yet run on hardware
- * Leveraged   : none
- */
+/**
+* @file buttons.h
+* @brief This header file provides an abstraction for the panel buttons.
+*
+* Panel buttons read through U16 at 0xF800: the five D-pad buttons and F1/F2,
+* debounced 20 ms (Hardware_Map 3.7). Bit 7 of the same byte is the fader 1
+* touch sensor, passed on raw for fader.c to debounce.
+*
+* @author Travis Nagle
+* @date December 7 2026
+* @version 2.0
+* @tools SDCC 4.6.0, BatchISP/FLIP.
+*
+* Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
+* comments formatted with AI assistance.
+*/
+
 #ifndef BUTTONS_H
 #define BUTTONS_H
 
 #include "board.h"
 
+#define BUTTONS_DEBOUNCE_MS     20      /* Hardware_Map 3.7 */
+
+/**
+ * @brief Resets the debounced button state.
+ *
+ * @return None.
+ */
 void buttons_init(void);
 
-/* Call once per millisecond: reads 0xF800 and updates the debounced state. */
+/**
+ * @brief Reads 0xF800 and updates the debounced state.
+ *
+ * Call once per millisecond.
+ *
+ * @return None.
+ */
 void buttons_poll(void);
 
-/* BTN_* bits that went down (pressed) or up (released) since the last call;
-   each call clears what it returns. */
+/**
+ * @brief Returns the buttons that went down since the last call.
+ *
+ * Each call clears what it returns.
+ *
+ * @return BTN_* bits that were pressed.
+ */
 uint8_t buttons_pressed(void);
+
+/**
+ * @brief Returns the buttons that went up since the last call.
+ *
+ * Each call clears what it returns.
+ *
+ * @return BTN_* bits that were released.
+ */
 uint8_t buttons_released(void);
 
-/* The last byte read from 0xF800, all eight bits (for TOUCH1_BIT). */
+/**
+ * @brief Returns the last byte read from 0xF800.
+ *
+ * @return All eight bits as read (for TOUCH1_BIT).
+ */
 uint8_t buttons_raw(void);
 
-#endif /* BUTTONS_H */
+#endif
