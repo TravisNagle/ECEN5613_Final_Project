@@ -1,18 +1,22 @@
+/**
+* @file motors.c
+* @brief This file implements the driver for the two fader motors.
+*
+* This file drives the fader motors through the TB6612 H-bridge: direction bits
+* through the U14 latch and speed by PCA PWM on CEX0 and CEX1. A move to a
+* target position runs as a state machine (idle, moving, stopping) that
+* motors_task() updates every millisecond.
+*
+* @author Travis Nagle
+* @date December 7 2026
+* @version 1.0
+* @tools SDCC 4.6.0, BatchISP/FLIP.
+*
+* Identifier names, headers and comments formatted with AI assistance, all code
+* is written by hand.
+*/
+
 #include "motors.h"
-
-#define MOTOR_COUNT                 2U
-#define MOTOR_GOTO_TOLERANCE        15U
-#define MOTOR_GOTO_DUTY             128U
-#define MOTOR_GOTO_SAMPLES          1U
-
-#define MOTOR_MOVE_IDLE             0U
-#define MOTOR_MOVE_MOVING           1U
-#define MOTOR_MOVE_STOPPING         2U
-
-#define STOP_DISTANCE               90U
-#define BRAKE_UPDATES               20U
-
-#define MOTOR_MOVE_TIMEOUT           1000U
 
 static __code const uint16_t motor_position_min[MOTOR_COUNT] = { 33U, 31U };
 static __code const uint16_t motor_position_max[MOTOR_COUNT] = { 997U, 992U };
@@ -31,14 +35,14 @@ void motors_init(void)
 {
     uint8_t i;
 
-    PWM0 = 0;
-    PWM1 = 0;
+    PWM0 = MOTOR_PWM_PIN_LOW;
+    PWM1 = MOTOR_PWM_PIN_LOW;
     u14_latch = 0;
     motor_last_val = 0;
-    CMOD = CMOD_FOSC_DIV4;
-    CCON = CCON_CR;                               /* PCA counter runs; the pins stay low until enabled */
-    CCAPM0 = CCAPM_OFF;
-    CCAPM1 = CCAPM_OFF;
+    CMOD = MOTOR_CMOD_FOSC_DIV4;
+    CCON = MOTOR_CCON_CR;  /* PCA counter runs; the pins stay low until enabled */
+    CCAPM0 = MOTOR_CCAPM_OFF;
+    CCAPM1 = MOTOR_CCAPM_OFF;
     for (i = 0; i < MOTOR_COUNT; i++) {
         move_state[i] = MOTOR_MOVE_IDLE;
         move_timer[i] = 0;
@@ -50,15 +54,15 @@ void motors_init(void)
 
 void motors_set(uint8_t motor_index, uint8_t direction)
 {
-    uint8_t motor_mask = (0x03U << (motor_index * 2));
+    uint8_t motor_mask = (MOTOR_DIRECTION_MASK << (motor_index * MOTOR_DIRECTION_BITS));
     uint8_t new_val = motor_last_val & (uint8_t)~motor_mask;
 
-    new_val |= (direction << (motor_index * 2));
+    new_val |= (direction << (motor_index * MOTOR_DIRECTION_BITS));
 
     if (new_val & (MOTOR1_MASK | MOTOR2_MASK)) {
-        new_val |= STBY_BIT;
+        new_val |= MOTOR_STBY_BIT;
     } else {
-        new_val &= (uint8_t)~STBY_BIT;
+        new_val &= (uint8_t)~MOTOR_STBY_BIT;
     }
 
     motor_last_val = new_val;
@@ -68,22 +72,22 @@ void motors_set(uint8_t motor_index, uint8_t direction)
 void motors_speed(uint8_t motor_index, uint8_t duty)
 {
     if (motor_index == 0) {
-        if (duty == 0) {
-            CCAPM0 = CCAPM_OFF;
-            PWM0 = 0;
+        if (duty == MOTOR_DUTY_OFF) {
+            CCAPM0 = MOTOR_CCAPM_OFF;
+            PWM0 = MOTOR_PWM_PIN_LOW;
         } else {
-            CCAP0H = (uint8_t)(256U - duty);
-            CCAPM0 = CCAPM_PWM8;
-            PWM0 = 1;                               /* latch high so the PCA output can drive the pin */
+            CCAP0H = (uint8_t)(MOTOR_PWM_PERIOD_COUNTS - duty);
+            CCAPM0 = MOTOR_CCAPM_PWM8;
+            PWM0 = MOTOR_PWM_PIN_HIGH;  /* latch high so the PCA output can drive the pin */
         }
     } else if (motor_index == 1) {
-        if (duty == 0) {
-            CCAPM1 = CCAPM_OFF;
-            PWM1 = 0;
+        if (duty == MOTOR_DUTY_OFF) {
+            CCAPM1 = MOTOR_CCAPM_OFF;
+            PWM1 = MOTOR_PWM_PIN_LOW;
         } else {
-            CCAP1H = (uint8_t)(256U - duty);
-            CCAPM1 = CCAPM_PWM8;
-            PWM1 = 1;                               /* latch high so the PCA output can drive the pin */
+            CCAP1H = (uint8_t)(MOTOR_PWM_PERIOD_COUNTS - duty);
+            CCAPM1 = MOTOR_CCAPM_PWM8;
+            PWM1 = MOTOR_PWM_PIN_HIGH;  /* latch high so the PCA output can drive the pin */
         }
     }
 }
@@ -95,7 +99,7 @@ static uint16_t read_motor_position(uint8_t motor_index)
     uint8_t channel = (motor_index == 0) ? ADC_CH_FADER1 : ADC_CH_FADER2;
 
     for (sample = 0; sample < MOTOR_GOTO_SAMPLES; sample++) {
-        sum += adc_read(channel);
+        sum += mcp_read(channel);
     }
     return sum / MOTOR_GOTO_SAMPLES;
 }
@@ -133,7 +137,7 @@ void motors_task(void)
             move_elapsed[motor_index]++;
 
             if (move_elapsed[motor_index] >= MOTOR_MOVE_TIMEOUT) {
-                motors_speed(motor_index, 0);
+                motors_speed(motor_index, MOTOR_DUTY_OFF);
                 motors_set(motor_index, MOTOR_COAST);
                 move_state[motor_index] = MOTOR_MOVE_IDLE;
                 move_direction[motor_index] = MOTOR_COAST;
@@ -151,11 +155,11 @@ void motors_task(void)
             if (abs_error <= MOTOR_GOTO_TOLERANCE && move_direction[motor_index] == MOTOR_COAST) {
                 move_state[motor_index] = MOTOR_MOVE_IDLE;
             } else if (move_direction[motor_index] != MOTOR_COAST
-                       && (abs_error <= STOP_DISTANCE || move_direction[motor_index] != want)) {
-                motors_speed(motor_index, 0);
+                       && (abs_error <= MOTOR_STOP_DISTANCE || move_direction[motor_index] != want)) {
+                motors_speed(motor_index, MOTOR_DUTY_OFF);
                 motors_set(motor_index, MOTOR_BRAKE);
                 move_direction[motor_index] = MOTOR_COAST;
-                move_timer[motor_index] = BRAKE_UPDATES;
+                move_timer[motor_index] = MOTOR_BRAKE_UPDATES;
                 move_state[motor_index] = MOTOR_MOVE_STOPPING;
             } else {
                 motors_set(motor_index, want);
@@ -199,7 +203,7 @@ void motors_stop(uint8_t motor_index)
     if (motor_index >= MOTOR_COUNT) {
         return;
     }
-    motors_speed(motor_index, 0);
+    motors_speed(motor_index, MOTOR_DUTY_OFF);
     motors_set(motor_index, MOTOR_COAST);
     move_state[motor_index] = MOTOR_MOVE_IDLE;
     move_direction[motor_index] = MOTOR_COAST;

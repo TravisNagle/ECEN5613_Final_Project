@@ -1,49 +1,54 @@
-/*
- * File        : main.c
- * Author      : Travis Nagle (drafted with AI assistance, Anthropic Claude)
- * Revision    : 5, 2026-11-23: panel F1/F2 mute tracks 1/2 (surface.c rev 3).
- *               4, 2026-11-23: received bytes are parsed after every 1 ms task
- *               (not only once the ticks have caught up), so Reaper's reply
- *               bursts cannot fill the receive buffer; the status LED blinks at
- *               5 Hz once a received byte has been lost (uart_rx_lost()).
- *               3, 2026-11-23: footswitch board (SW1-SW4 and LEDs), MIDI
- *               receive parser, MCU hello at start-up; button mapping moved to
- *               surface.c.
- *               2, 2026-11-23: panel buttons and touch sensors, two faders,
- *               Nathan's XRAM start-up copy; SW4 no longer used.
- *               1, 2026-11-02: MVP (SW4 Play/Stop, fader 1)
- * Project     : ECEN 5613 final project, 8051 firmware
- * Description : The 8051 as a Mackie Control (MCU) surface for Reaper, through
- *               the KB2040 USB-MIDI bridge:
- *                 - footswitch board and panel buttons send MCU button notes;
- *                   the footswitch LEDs show Reaper's state (surface.c);
- *                 - faders 1 and 2 set the volume of strips 1 and 2 (Reaper
- *                   tracks 1 and 2 of the current bank), with touch from the
- *                   knob sensors (fader.c);
- *                 - bytes from Reaper are parsed (midi_in.c) for the LEDs;
- *                 - the status LED blinks at 1 Hz while the main loop runs, and
- *                   at 5 Hz from the first byte from Reaper that was lost;
- *                 - the motors stay off: both PWM pins low and the U14 latch 0.
- *               Interrupts only count or move bytes; the work runs in the main
- *               loop.
- * Status      : DRAFTED, not yet run on hardware
- * Leveraged   : __sdcc_external_startup XRAM copy from Nathan Cohen's
- *               firmware/bench_test/src/main.c (from his Lab 4 main.c)
- */
+/**
+* @file main.c
+* @brief This file implements the firmware entry point and main loop.
+*
+* The 8051 as a Mackie Control (MCU) surface for Reaper, through the KB2040
+* USB-MIDI bridge:
+*   - footswitch board and panel buttons send MCU button notes; the footswitch
+*     LEDs show Reaper's state (surface.c);
+*   - faders 1 and 2 set the volume of strips 1 and 2 (Reaper tracks 1 and 2 of
+*     the current bank), with touch from the knob sensors (fader.c);
+*   - bytes from Reaper are parsed (midi_in.c) for the LEDs and the motors;
+*   - the motors move faders 1 and 2 to the positions Reaper sends (motors.c);
+*   - the LCD shows the start-up menu and the selected track (lcd.c, surface.c);
+*   - the status LED blinks at 1 Hz while the main loop runs, and at 5 Hz from
+*     the first byte from Reaper that was lost.
+* Interrupts only count or move bytes; the work runs in the main loop.
+*
+* @author Travis Nagle
+* @date December 7 2026
+* @version 6.0
+* @tools SDCC 4.6.0, BatchISP/FLIP.
+*
+* @cite SDCC library source lib/src/mcs51/crtxinit.asm (Erik Petrich, 2004):
+* SDCC's own XINIT copy loop, which the XRAM copy has the same structure as.
+* @cite SDCC 4.6.0 manual, section 3.5.11 (__sdcc_external_startup) and
+* section 4.1.4 (MCS51/DS390 Startup Code):
+* https://sdcc.sourceforge.net/doc/sdccman.pdf
+*
+* Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
+* comments formatted with AI assistance.
+*/
+
 #include "board.h"
-#include "tick.h"
-#include "uart.h"
-#include "adc.h"
+#include "clock.h"
+#include "serial.h"
+#include "spi.h"
 #include "buttons.h"
 #include "fader.h"
 #include "footswitch.h"
-#include "pcf8574.h"        /* its INT0 ISR prototype must be visible here */
+#include "pcf8574.h"
 #include "midi_in.h"
 #include "surface.h"
 #include "motors.h"
+#include "lcd.h"
 
 #define LED_HALF_PERIOD_MS      500     /* 1 Hz: running */
 #define LED_HALF_PERIOD_LOST_MS 100     /* 5 Hz: a byte from Reaper was lost since reset */
+#define LED_OFF                 1U      /* LED_N is lit when 0 */
+#define INTERRUPTS_ENABLED      1U
+/* XRS1:XRS0 = 11 (1 KB on-chip XRAM), EXTRAM = 0, AO = 0 */
+#define AUXR_INIT               0x0CU
 
 static uint8_t fader_timer;
 static uint16_t led_timer;
@@ -52,12 +57,21 @@ static uint16_t led_timer;
  * Copied from Nathan Cohen's bench test (his Lab 4 code). The RC2's internal XRAM
  * ignores the P2 page byte that SDCC's own XINIT copy uses, so initialised xdata
  * above 0x00FF would start with the wrong values; this copies it with MOVX @DPTR.
- * Then AUXR = 0x0C: XRS1:XRS0 = 11 (1 KB on-chip XRAM), EXTRAM = 0, AO = 0 keeps ALE
+ * Then AUXR = AUXR_INIT (0x0C): XRS1:XRS0 = 11 (1 KB on-chip XRAM), EXTRAM = 0, AO = 0 keeps ALE
  * on for the LCD's RS/R/W latch.
+ *
+ * Sources:
+ *   - Nathan Cohen, firmware/bench_test/src/main.c, copied there from his Lab 4
+ *     main.c.
+ *   - SDCC's own XINIT copy, lib/src/mcs51/crtxinit.asm (Erik Petrich, 2004; GPL
+ *     with the SDCC linking exception). The loop below has the same structure,
+ *     with the P2-paged MOVX @R0 replaced by MOVX @DPTR.
+ *   - SDCC 4.6.0 manual, section 3.5.11 (__sdcc_external_startup) and section
+ *     4.1.4 (MCS51/DS390 Startup Code): https://sdcc.sourceforge.net/doc/sdccman.pdf
  */
 unsigned char __sdcc_external_startup(void)
 {
-    AUXR = 0x0C;
+    AUXR = AUXR_INIT;
     __asm
         .globl  s_XINIT
         .globl  l_XINIT
@@ -104,7 +118,7 @@ static void every_ms(void)
         faders_task(buttons_raw() & TOUCH1_BIT);
     }
 
-    if (++led_timer >= (uart_rx_lost() ? LED_HALF_PERIOD_LOST_MS : LED_HALF_PERIOD_MS)) {
+    if (++led_timer >= (serial_rx_lost() ? LED_HALF_PERIOD_LOST_MS : LED_HALF_PERIOD_MS)) {
         led_timer = 0;
         LED_N = !LED_N;
     }
@@ -117,17 +131,25 @@ void main(void)
 
     motors_init();
 
-    LED_N = 1;          /* off */
-    adc_init();
+    LED_N = LED_OFF;
+    spi_init();
     buttons_init();
     faders_init();
     surface_init();
     midi_in_init();
     footswitch_init();  /* I2C scan, a few ms; no board connected is fine */
-    tick_init();
-    uart_init();
-    EA = 1;
+    lcdinit();
+    clock_init();
+    serial_init();
+    EA = INTERRUPTS_ENABLED;
     surface_announce(); /* Reaper resends its state, so the LEDs start right */
+
+    lcdgotoxy(SURFACE_MENU_TITLE_ROW, SURFACE_MENU_FIRST_COLUMN);
+    lcdputstr("ECEN 5613");
+    lcdgotoxy(SURFACE_MENU_NAME_ROW, SURFACE_MENU_FIRST_COLUMN);
+    lcdputstr("Expression Board");
+    lcdgotoxy(SURFACE_MENU_TRACK_ROW, SURFACE_MENU_FIRST_COLUMN);
+    lcdputstr("Now on Track 1");
 
     for (;;) {
         /* one call per elapsed millisecond; late ticks are caught up one per pass */
@@ -139,7 +161,7 @@ void main(void)
         /* Reaper's MCU feedback (LEDs are used, the rest is skipped). Parsed after
            every 1 ms task: every_ms() takes up to a few ms when the faders are
            read, and a burst from Reaper arrives at a byte every 320 us. */
-        while ((c = uart_getc()) >= 0) {
+        while ((c = serial_getchar()) >= 0) {
             midi_in_byte((uint8_t)c);
         }
     }

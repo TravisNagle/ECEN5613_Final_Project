@@ -1,38 +1,140 @@
+/**
+* @file motors.h
+* @brief This header file provides an abstraction for the two fader motors.
+*
+* This file defines the interface for driving the fader motors through the
+* TB6612 H-bridge: direction through the U14 latch, speed by PCA PWM, and moves
+* to a target fader position. It also includes constants related to the latch
+* bits, the PCA registers and the move settings.
+*
+* @author Travis Nagle
+* @date December 7 2026
+* @version 1.0
+* @tools SDCC 4.6.0, BatchISP/FLIP.
+*
+* Identifier names, headers and comments formatted with AI assistance, all code
+* is written by hand.
+*/
+
 #ifndef MOTORS_H
 #define MOTORS_H
 
 #include "board.h"
-#include "adc.h"
+#include "spi.h"
 
-#define AIN1_BIT    0x01U
-#define AIN2_BIT    0x02U
-#define BIN1_BIT    0x04U
-#define BIN2_BIT    0x08U
-#define STBY_BIT    0x40U
+/* U14 latch bits (TB6612 inputs) */
+#define MOTOR_AIN1_BIT    0x01U
+#define MOTOR_AIN2_BIT    0x02U
+#define MOTOR_BIN1_BIT    0x04U
+#define MOTOR_BIN2_BIT    0x08U
+#define MOTOR_STBY_BIT    0x40U
 
+/* Direction values for motors_set() */
 #define MOTOR_COAST       0x00U
 #define MOTOR_FORWARD     0x01U
 #define MOTOR_REVERSE     0x02U
 #define MOTOR_BRAKE       0x03U
 
-#define MOTOR1_MASK     (AIN1_BIT | AIN2_BIT)
-#define MOTOR2_MASK     (BIN1_BIT | BIN2_BIT)
+#define MOTOR1_MASK     (MOTOR_AIN1_BIT | MOTOR_AIN2_BIT)
+#define MOTOR2_MASK     (MOTOR_BIN1_BIT | MOTOR_BIN2_BIT)
 
-#define CCAPM_ECOM      0x40U
-#define CCAPM_PWM       0x02U
-#define CCAPM_PWM8      (CCAPM_ECOM | CCAPM_PWM)
-#define CCAPM_OFF       0x00U
-#define CMOD_FOSC_DIV4  0x02U
+/* Each motor has two direction bits in the latch */
+#define MOTOR_DIRECTION_MASK    0x03U
+#define MOTOR_DIRECTION_BITS    2
 
-#define CCON_CR         0x40U
+/* PCA registers */
+#define MOTOR_CCAPM_ECOM      0x40U
+#define MOTOR_CCAPM_PWM       0x02U
+#define MOTOR_CCAPM_PWM8      (MOTOR_CCAPM_ECOM | MOTOR_CCAPM_PWM)
+#define MOTOR_CCAPM_OFF       0x00U
+#define MOTOR_CMOD_FOSC_DIV4  0x02U
+#define MOTOR_CCON_CR         0x40U
 
+/* 8-bit PWM: the compare value is the period minus the duty */
+#define MOTOR_PWM_PERIOD_COUNTS     256U
+#define MOTOR_DUTY_OFF              0
+#define MOTOR_PWM_PIN_HIGH          1
+#define MOTOR_PWM_PIN_LOW           0
 
+#define MOTOR_COUNT                 2U
+#define MOTOR_GOTO_TOLERANCE        15U     /* counts either side of the target that count as arrived */
+#define MOTOR_GOTO_DUTY             128U    /* PWM duty while driving, 0-255 */
+#define MOTOR_GOTO_SAMPLES          1U      /* ADC readings averaged per position read */
+
+#define MOTOR_MOVE_IDLE             0U
+#define MOTOR_MOVE_MOVING           1U
+#define MOTOR_MOVE_STOPPING         2U
+
+#define MOTOR_STOP_DISTANCE         90U     /* counts before the target where the brake goes on */
+#define MOTOR_BRAKE_UPDATES         20U     /* updates (ms) the brake is held */
+
+#define MOTOR_MOVE_TIMEOUT          1000U   /* updates (ms) before a move is cancelled */
+
+/**
+ * @brief Sets the PWM pins low, clears the latch, starts the PCA counter and
+ * resets the move state of both motors.
+ *
+ * @return None.
+ */
 void motors_init(void);
+
+/**
+ * @brief Writes one motor's direction bits to the U14 latch.
+ *
+ * STBY is raised while either motor has a direction other than coast.
+ *
+ * @param motor_index Motor to change, 0 or 1.
+ * @param direction MOTOR_COAST, MOTOR_FORWARD, MOTOR_REVERSE or MOTOR_BRAKE.
+ * @return None.
+ */
 void motors_set(uint8_t motor_index, uint8_t direction);
+
+/**
+ * @brief Sets one motor's PWM duty.
+ *
+ * A duty of MOTOR_DUTY_OFF turns the PWM module off and holds the pin low.
+ *
+ * @param motor_index Motor to change, 0 or 1.
+ * @param duty PWM duty, 0-255.
+ * @return None.
+ */
 void motors_speed(uint8_t motor_index, uint8_t duty);
+
+/**
+ * @brief Starts a move to a fader position, or changes the target of a move
+ * that is already running.
+ *
+ * @param motor_index Motor to move, 0 or 1.
+ * @param target Fader position to reach, in ADC counts.
+ * @return 1 if the move was accepted, or 0 if the motor index or the target is
+ * out of range.
+ */
 uint8_t motors_goto(uint8_t motor_index, uint16_t target);
+
+/**
+ * @brief Runs the move state machine for both motors.
+ *
+ * Call once per millisecond.
+ *
+ * @return None.
+ */
 void motors_task(void);
+
+/**
+ * @brief Reports whether a motor is in the middle of a move.
+ *
+ * @param motor_index Motor to check, 0 or 1.
+ * @return Nonzero while a move is running, or zero when the motor is idle or
+ * the index is out of range.
+ */
 uint8_t motors_busy(uint8_t motor_index);
+
+/**
+ * @brief Cancels a motor's move: PWM off, coast, idle.
+ *
+ * @param motor_index Motor to stop, 0 or 1.
+ * @return None.
+ */
 void motors_stop(uint8_t motor_index);
 
-#endif /* MOTORS_H */
+#endif
