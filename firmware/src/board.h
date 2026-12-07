@@ -1,18 +1,24 @@
-/*
- * File        : board.h
- * Author      : Travis Nagle (drafted with AI assistance, Anthropic Claude)
- * Revision    : 2, 2026-11-23: memory-mapped addresses, button bits, TOUCH2;
- *               SW4 no longer used. 1, 2026-11-02: first version
- * Project     : ECEN 5613 final project, 8051 firmware
- * Description : Board definitions for the class dev board (AT89C51RC2,
- *               11.0592 MHz, X1 mode): the SFR header, the port-pin names from
- *               Hardware_Map Rev 13.9 section 3.2, and the memory-mapped I/O
- *               decoded by U7 (final.pld, section 3.3).
- * Status      : DRAFTED, not yet run on hardware
- * Leveraged   : SFR and bit names from SDCC's at89c51ed2.h (the RC2's
- *               registers are a subset of the ED2's); address and bit values
- *               match Nathan Cohen's firmware/bench_test/src/bench.h
- */
+/**
+* @file board.h
+* @brief This header file provides the board definitions for the class dev
+* board.
+*
+* Board definitions for the class dev board (AT89C51RC2, 11.0592 MHz, X1 mode):
+* the SFR header, the port-pin names from Hardware_Map Rev 13.9 section 3.2, and
+* the memory-mapped I/O decoded by U7 (final.pld, section 3.3).
+*
+* @author Travis Nagle
+* @date December 7 2026
+* @version 3.0
+* @tools SDCC 4.6.0, BatchISP/FLIP.
+*
+* @cite SDCC at89c51ed2.h: SFR and bit names (the RC2's registers are a subset
+* of the ED2's).
+*
+* Drafted with AI assistance (Anthropic Claude). Headers and comments formatted
+* with AI assistance.
+*/
+
 #ifndef BOARD_H
 #define BOARD_H
 
@@ -22,9 +28,8 @@
 #define FOSC_HZ     11059200UL
 
 /*
- * Port pins (Hardware_Map 3.2). Ports are quasi-bidirectional: a pin used as an
- * input must have a 1 in its port latch.
- */
+ * Re-mapping library pin nums for ease of understanding
+*/
 #define LED_N       P1_1    /* status LED (class board Q1/D8), lit when 0 */
 #define ADC_CS_N    P1_2    /* MCP3008 /CS, U11.10 */
 #define PWM0        P1_3    /* CEX0 -> U9 -> TB6612 PWMA (fader 1 motor) */
