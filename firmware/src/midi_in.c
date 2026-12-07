@@ -1,21 +1,30 @@
-/*
- * File        : midi_in.c
- * Author      : Travis Nagle (drafted with AI assistance, Anthropic Claude)
- * Revision    : 1, 2026-11-23
- * Project     : ECEN 5613 final project, 8051 firmware
- * Description : Byte-at-a-time MIDI 1.0 parser:
- *                 - 0xF8-0xFF real-time: ignored, running status kept;
- *                 - 0xF0 starts SysEx, which is skipped up to the next status
- *                   byte (normally 0xF7);
- *                 - 0xF1-0xF7 system common: ignored, running status cleared;
- *                 - 0x80-0xEF channel status: collect 1 data byte (program
- *                   change, channel pressure) or 2 (the rest), then deliver;
- *                   further data bytes reuse the status (running status).
- * Status      : DRAFTED, not yet run on hardware
- * Leveraged   : message lengths and running-status rules from the MIDI 1.0
- *               "Summary of MIDI 1.0 Messages" (midi.org)
- */
+/**
+* @file midi_in.c
+* @brief This file implements the MIDI receive parser.
+*
+* Byte-at-a-time MIDI 1.0 parser:
+*   - 0xF8-0xFF real-time: ignored, running status kept;
+*   - 0xF0 starts SysEx, which is skipped up to the next status byte (normally
+*     0xF7);
+*   - 0xF1-0xF7 system common: ignored, running status cleared;
+*   - 0x80-0xEF channel status: collect 1 data byte (program change, channel
+*     pressure) or 2 (the rest), then deliver; further data bytes reuse the
+*     status (running status).
+*
+* @author Travis Nagle
+* @date December 7 2026
+* @version 2.0
+* @tools SDCC 4.6.0, BatchISP/FLIP.
+*
+* @cite MIDI 1.0 "Summary of MIDI 1.0 Messages" (midi.org): message lengths
+* and running-status rules.
+*
+* Drafted with AI assistance (Anthropic Claude). Identifier names, headers and
+* comments formatted with AI assistance.
+*/
+
 #include "midi_in.h"
+#include "midi.h"
 #include "surface.h"
 
 static uint8_t status;      /* running status; 0 = none (data bytes are dropped) */
@@ -32,18 +41,19 @@ void midi_in_init(void)
 
 void midi_in_byte(uint8_t b)
 {
-    if (b >= 0xF8) {
+    if (b >= MIDI_REALTIME_FIRST) {
         return;                         /* real-time */
     }
-    if (b & 0x80) {
+    if (b & MIDI_STATUS_BIT) {
         count = 0;
-        if (b >= 0xF0) {
-            status = 0;                 /* SysEx, system common, or uart.c's gap
+        if (b >= MIDI_SYSTEM_FIRST) {
+            status = 0;                 /* SysEx, system common, or serial.c's gap
                                            mark UART_RX_GAP: skip data bytes */
             return;
         }
         status = b;
-        needed = ((b & 0xF0) == 0xC0 || (b & 0xF0) == 0xD0) ? 1 : 2;
+        needed = ((b & MIDI_STATUS_MASK) == MIDI_PROGRAM_CHANGE
+               || (b & MIDI_STATUS_MASK) == MIDI_CHANNEL_PRESSURE) ? 1 : 2;
         return;
     }
     if (status == 0) {
