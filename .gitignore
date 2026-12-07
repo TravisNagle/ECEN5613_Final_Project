@@ -36,3 +36,4 @@ freerouting.log
 
 # Personal scratch scripts, not part of the project
 firmware/src/footswitch.py
+firmware/src/motor_test.*
